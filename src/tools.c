@@ -47,7 +47,7 @@ int find_entry_in_dir(FILE *img, superblock_t *sb, inode_t *dir_inode, const cha
     return 0;
 }
 
-int resolve_path(FILE *img, superblock_t *sb, const char *path){
+int resolve_path(FILE *img, superblock_t *sb, char *path){
     if (strcmp(path, "/") == 0 || strlen(path) == 0) return 1;
     
     char *path_copy = strdup(path);
@@ -93,7 +93,7 @@ int add_dir_entry_by_idx(FILE *img, superblock_t *sb, int dir_inode_idx, uint32_
         return 0;
     }
 
-    if (dfs_find_entry_in_dir(img, sb, &dir_inode, name, NULL)) {
+    if (find_entry_in_dir(img, sb, &dir_inode, name, NULL)) {
         printf("File or Directory '%s' already exists in this directory!\n", name);
         return 0;
     }
@@ -120,7 +120,7 @@ void split_path(const char* full_path, char *out_dir, char *out_name){
     if (!last_slash){
         strcpy(out_dir, "/");
         strcpy(out_name, full_path);
-    } else if (last_slash = full_path){
+    } else if (last_slash == full_path){
         strcpy(out_dir, "/");
         strcpy(out_name, last_slash + 1);
     } else {
