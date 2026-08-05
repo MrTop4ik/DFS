@@ -2,3 +2,4 @@
 *.o
 mkfs.dfs
 *.img
+dfs-tools

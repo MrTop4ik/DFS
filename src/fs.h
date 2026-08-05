@@ -5,6 +5,7 @@
 
 #define DFS_MAGIC       0x00534644
 #define DFS_BLOCKSIZE   0x1000
+#define DFS_MAX_FILENAME
 
 #define DFS_TYPE_FREE 0
 #define DFS_TYPE_FILE 1
@@ -14,7 +15,7 @@ typedef struct {
     uint32_t logical_block;
     uint32_t length;
     uint64_t start_block;
-} extent_t;
+}__attribute__((packed)) extent_t;
 
 typedef struct {
     uint64_t size;
@@ -37,3 +38,10 @@ typedef struct {
     uint32_t inode_table_block;
     uint32_t data_blocks_start;
 }__attribute__((packed)) superblock_t;
+
+typedef struct {
+    uint32_t inode_num;
+    uint8_t type;
+    uint8_t reserved;
+    char name[DFS_MAX_FILENAME];
+}__attribute__((packed)) dir_entry_type;
