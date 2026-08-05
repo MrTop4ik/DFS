@@ -3,3 +3,4 @@
 mkfs.dfs
 *.img
 dfs-tools
+*.txt

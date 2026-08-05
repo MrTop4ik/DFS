@@ -28,7 +28,7 @@ int main(int argc, char *argv[]){
 
     FILE *img = fopen(filename, "wb");
     if (!img){
-        perror("Could not open file\n");
+        perror("Could not open image file\n");
         return 1;
     }
 
@@ -55,12 +55,12 @@ int main(int argc, char *argv[]){
     uint8_t inode_bitmap_init = 0x03;
 
     fseek(img, inode_bitmap_block * DFS_BLOCKSIZE, SEEK_SET);
-    fwrite(&sb, 1, 1, img);
+    fwrite(&inode_bitmap_init, 1, 1, img);
 
     uint8_t block_bitmap_init = 0x01;
 
     fseek(img, block_bitmap_block * DFS_BLOCKSIZE, SEEK_SET);
-    fwrite(&sb, 1, 1, img);
+    fwrite(&block_bitmap_block, 1, 1, img);
 
     inode_t root_inode;
     memset(&root_inode, 0, sizeof(inode_t));
