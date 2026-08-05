@@ -60,7 +60,7 @@ int main(int argc, char *argv[]){
     uint8_t block_bitmap_init = 0x01;
 
     fseek(img, block_bitmap_block * DFS_BLOCKSIZE, SEEK_SET);
-    fwrite(&block_bitmap_block, 1, 1, img);
+    fwrite(&block_bitmap_init, 1, 1, img);
 
     inode_t root_inode;
     memset(&root_inode, 0, sizeof(inode_t));
