@@ -54,7 +54,7 @@ int resolve_path(FILE *img, superblock_t *sb, char *path){
     int current_inode_indx = 1;
     inode_t current_inode;
     
-    char *token = strtok(path, "/");
+    char *token = strtok(path_copy, "/");
     while (token != NULL){
         fseek(img, (sb->inode_table_block * DFS_BLOCKSIZE) + (current_inode_indx * sizeof(inode_t)), SEEK_SET);
         fread(&current_inode, sizeof(inode_t), 1, img);
@@ -232,22 +232,63 @@ int main(int argc, char *argv[]){
             printf("File successfully added: %s -> Inode %d, Block %lu\n", dfs_path, new_inode_indx, block);
         }
 
-        fseek(img, DFS_BLOCKSIZE, SEEK_SET);
-        fwrite(&sb, sizeof(sb), 1, img);
-
-        fseek(img, sb.inode_bitmap_block * DFS_BLOCKSIZE, SEEK_SET);
-        fwrite(inode_bitmap, 1, DFS_BLOCKSIZE, img);
-
-        fseek(img, sb.block_bitmap_block * DFS_BLOCKSIZE, SEEK_SET);
-        fwrite(block_bitmap, 1, DFS_BLOCKSIZE, img);
-
-        free(inode_bitmap);
-        free(block_bitmap);
-        fclose(img);
-
     } else if (strcmp(cmd, "mkdir") == 0 && argc == 4){
+        char *dir_path = argv[3];
 
+        char target_dir[256], target_name[DFS_MAX_FILENAME];
+        split_path(dir_path, target_dir, target_name);
+
+        int dir_inode_index = resolve_path(img, &sb, target_dir);
+        if (dir_inode_index == -1){
+            printf("Parent directory '%s' not found\n", target_dir);
+            free(inode_bitmap); free(block_bitmap); fclose(img);
+            return 1;
+        }
+
+        int new_inode_indx = alloc_inode(inode_bitmap, sb.total_inodes);
+        uint32_t data_blocks_count = sb.total_blocks - sb.data_blocks_start;
+        int new_block_indx = alloc_blocks(block_bitmap, data_blocks_count, 1);
+
+        if (new_block_indx == -1 || new_inode_indx == -1){
+            printf("Not enough space on disk\n");
+            free(inode_bitmap); free(block_bitmap); fclose(img);
+            return 1;
+        }
+
+        uint64_t block = sb.data_blocks_start + new_block_indx;
+
+        inode_t dir_inode;
+        memset(&dir_inode, 0, sizeof(inode_t));
+
+        dir_inode.size = 0;
+        dir_inode.type = DFS_TYPE_DIR;
+        dir_inode.links_count = 1;
+        dir_inode.extents[0].logical_block = 0;
+        dir_inode.extents[0].length = 1;
+        dir_inode.extents[0].start_block = block;
+
+        fseek(img, (sb.inode_table_block * DFS_BLOCKSIZE) + (new_inode_indx * sizeof(inode_t)), SEEK_SET);
+        fwrite(&dir_inode, sizeof(inode_t), 1, img);
+
+        if (add_dir_entry_by_idx(img, &sb, dir_inode_index, new_inode_indx, DFS_TYPE_DIR, target_name)){
+            sb.free_blocks--;
+            sb.free_inodes--;
+            printf("File successfully added: %s -> Inode %d, Block %lu\n", dir_path, new_inode_indx, block);
+        }
     }
+
+    fseek(img, DFS_BLOCKSIZE, SEEK_SET);
+    fwrite(&sb, sizeof(sb), 1, img);
+
+    fseek(img, sb.inode_bitmap_block * DFS_BLOCKSIZE, SEEK_SET);
+    fwrite(inode_bitmap, 1, DFS_BLOCKSIZE, img);
+
+    fseek(img, sb.block_bitmap_block * DFS_BLOCKSIZE, SEEK_SET);
+    fwrite(block_bitmap, 1, DFS_BLOCKSIZE, img);
+
+    free(inode_bitmap);
+    free(block_bitmap);
+    fclose(img);
 
     return 0;
 }

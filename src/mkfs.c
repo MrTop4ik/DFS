@@ -47,6 +47,7 @@ int main(int argc, char *argv[]){
     sb.free_inodes = total_inodes - 2;
     sb.block_bitmap_block = block_bitmap_block;
     sb.inode_bitmap_block = inode_bitmap_block;
+    sb.inode_table_block = inode_table_block;
     sb.data_blocks_start = data_blocks_start;
 
     fseek(img, superblock_block * DFS_BLOCKSIZE, SEEK_SET);
