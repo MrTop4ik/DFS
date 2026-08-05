@@ -44,4 +44,4 @@ typedef struct {
     uint8_t type;
     uint8_t reserved;
     char name[DFS_MAX_FILENAME];
-}__attribute__((packed)) dir_entry_type;
+}__attribute__((packed)) dir_entry_t;
