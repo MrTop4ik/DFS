@@ -5,7 +5,7 @@
 
 #define DFS_MAGIC       0x00534644
 #define DFS_BLOCKSIZE   0x1000
-#define DFS_MAX_FILENAME
+#define DFS_MAX_FILENAME 56
 
 #define DFS_TYPE_FREE 0
 #define DFS_TYPE_FILE 1

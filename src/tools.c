@@ -116,7 +116,7 @@ int add_dir_entry_by_idx(FILE *img, superblock_t *sb, int dir_inode_idx, uint32_
 }
 
 void split_path(const char* full_path, char *out_dir, char *out_name){
-    char *last_slash = strrchr(full_path, '/');
+    const char *last_slash = strrchr(full_path, '/');
     if (!last_slash){
         strcpy(out_dir, "/");
         strcpy(out_name, full_path);
