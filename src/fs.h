@@ -42,6 +42,6 @@ typedef struct {
 typedef struct {
     uint32_t inode_num;
     uint8_t type;
-    uint8_t reserved;
+    uint8_t reserved[3];
     char name[DFS_MAX_FILENAME];
 }__attribute__((packed)) dir_entry_t;

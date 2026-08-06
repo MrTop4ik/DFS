@@ -273,7 +273,45 @@ int main(int argc, char *argv[]){
         if (add_dir_entry_by_idx(img, &sb, dir_inode_index, new_inode_indx, DFS_TYPE_DIR, target_name)){
             sb.free_blocks--;
             sb.free_inodes--;
-            printf("File successfully added: %s -> Inode %d, Block %lu\n", dir_path, new_inode_indx, block);
+            printf("Directory successfully added: %s -> Inode %d, Block %lu\n", dir_path, new_inode_indx, block);
+        }
+    } else if (strcmp(argv[2], "ls") == 0){
+        char *dir_path = argv[3];
+        
+        uint32_t dir_inode_indx = resolve_path(img, &sb, dir_path);
+        
+        if (dir_inode_indx == -1){
+            printf("Directory '%s' not found\n", dir_path);
+            free(inode_bitmap); free(block_bitmap); fclose(img);
+            return 1;
+        }
+        
+        inode_t dir_inode;
+        fseek(img, (sb.inode_table_block * DFS_BLOCKSIZE) + (dir_inode_indx * sizeof(inode_t)), SEEK_SET);
+        fread(&dir_inode, sizeof(inode_t), 1, img);
+        
+        uint32_t total_entries = dir_inode.size / sizeof(dir_entry_t);
+        printf("Contents of inode %d (Entries: %u, Size: %u bytes):\n", dir_inode_indx, total_entries, (uint32_t)dir_inode.size);
+        printf("-------------------------------------\n");
+        printf("%-20s %-10s %-10s\n", "Name", "Type", "Inode");
+        printf("-------------------------------------\n");
+
+        if (total_entries == 0){
+            printf("(directory is empty)\n");
+            free(inode_bitmap); free(block_bitmap); fclose(img);
+            return 0;
+        }
+        
+        dir_entry_t *buf = malloc(DFS_BLOCKSIZE);
+        
+        fseek(img, dir_inode.extents[0].start_block * DFS_BLOCKSIZE, SEEK_SET);
+        fread(buf, 1, DFS_BLOCKSIZE, img);
+        
+        for (int i = 0; i < total_entries; i++){
+            if (buf[i].inode_num != 0) {
+                const char *type_str = (buf[i].type == DFS_TYPE_DIR) ? "DIR" : "FILE";
+                printf("%-20s %-10s %-10d\n", buf[i].name, type_str, buf[i].inode_num);
+            }
         }
     }
 
