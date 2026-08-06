@@ -136,6 +136,7 @@ int main(int argc, char *argv[]){
         printf("Usage:\n");
         printf("    %s    <img_path>    add     <host_path> <dfs_path>\n", argv[0]);
         printf("    %s    <img_path>    mkdir   <dfs_path>\n", argv[0]);
+        printf("    %s    <img_path>    ls      <dir_path>\n", argv[0]);
         return 1;
     }
 
@@ -275,7 +276,7 @@ int main(int argc, char *argv[]){
             sb.free_inodes--;
             printf("Directory successfully added: %s -> Inode %d, Block %lu\n", dir_path, new_inode_indx, block);
         }
-    } else if (strcmp(argv[2], "ls") == 0){
+    } else if (strcmp(argv[2], "ls") == 0 && argc == 4){
         char *dir_path = argv[3];
         
         uint32_t dir_inode_indx = resolve_path(img, &sb, dir_path);
@@ -313,6 +314,15 @@ int main(int argc, char *argv[]){
                 printf("%-20s %-10s %-10d\n", buf[i].name, type_str, buf[i].inode_num);
             }
         }
+    } else {
+        printf("Usage:\n");
+        printf("    %s    <img_path>    add     <host_path> <dfs_path>\n", argv[0]);
+        printf("    %s    <img_path>    mkdir   <dfs_path>\n", argv[0]);
+        printf("    %s    <img_path>    ls      <dir_path>\n", argv[0]);
+        free(inode_bitmap);
+        free(block_bitmap);
+        fclose(img);
+        return 1;
     }
 
     fseek(img, DFS_BLOCKSIZE, SEEK_SET);
