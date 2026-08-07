@@ -37,7 +37,7 @@ Every DFS disk image is partitioned into logical blocks of exactly **4096 bytes*
 ## Getting Started
 ```bash
 # Making PATH Dir
-mkdir ~/.local/bin
+mkdir -p ~/.local/bin
 
 
 # Adding Dir to PATH
