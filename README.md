@@ -9,13 +9,12 @@
 Every DFS disk image is partitioned into logical blocks of exactly **4096 bytes**.
 
 ```text
-+---------------------------------------------------------------------------------+
-
++-------------------------------------------------------------------------------------+
 | Block 0  | Block 1    | Block 2         | Block 3        | Blocks 4..35| Blocks 36+ |
 | Boot     | Superblock | Inode Bitmap    | Block Bitmap   | Inode Table | Data Blocks|
 | Block    | (FS Metadata) (Free/Used     | (Free/Used     | (Array of   | (Directory/|
 | (Reserved)            |  Inodes)        |  Blocks)       |  Inodes)    | File Data) |
-+---------------------------------------------------------------------------------+
++-------------------------------------------------------------------------------------+
 ```
 
 1. **Block 0 (Boot Block):** Reserved for bootloader bootstrap code (compatible with GRUB Multiboot).
@@ -35,36 +34,23 @@ Every DFS disk image is partitioned into logical blocks of exactly **4096 bytes*
 
 ---
 
-## Compilation & Host Utilities Usage
+## Getting Started
+```bash
+# Making PATH Dir
+mkdir ~/.local/bin
 
-Two distinct tools are used on the host machine to manage the file system: mkfs.dfs (formatting) and dfs-tools (modifying disk images).
 
-### 1. Compiling Tools
-```bash
-gcc src/mkfs.c -o mkfs.dfs
-gcc src/tools.c -o dfs-tools
-```
+# Adding Dir to PATH
 
-### Creating A CLean Disk Image
-To format a fresh 16 MB image (automatically initializes the root directory / at Inode 1):
-```bash
-./mkfs.dfs disk.img 16
-```
+# Bash
+echo 'export PATH="$HOME/.local/bin:$PARH"' >> ~/.bashrc
+source ~/.bashrc
 
-### 3. Creating Directories Inside DFS
-Supports multi-level nested path resolution out of the box:
-```bash
-./dfs-tools disk.img mkdir /bin
-./dfs-tools disk.img mkdir /bin/init
-```
-### 4. Injecting Host Files into the Image
-Copies a file from your host machine (e.g., a cross-compiled ELF binary named init) and embeds it into the DFS image layout at the specified path:
-```bash
-./dfs-tools disk.img add ./file.elf /bin/init
-```
-### 5. Listing Directory Contents (ls)
-Prints a detailed table displaying filenames, object types, and their respective inode indexes:
-```bash
-./dfs-tools disk.img ls /
-./dfs-tools disk.img ls /bin
+# Zsh
+echo 'export PATH="$HOME/.local/bin:$PARH"' >> ~/.zshrc
+source ~/.zshrc
+
+
+# Compiling Tools
+make all
 ```
