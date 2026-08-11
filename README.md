@@ -36,6 +36,11 @@ Every DFS disk image is partitioned into logical blocks of exactly **4096 bytes*
 
 ## Getting Started
 ```bash
+# Clone the repository
+git clone https://github.com/MrTop4ik/DFS
+cd DFS
+
+
 # Making PATH Dir
 mkdir -p ~/.local/bin
 

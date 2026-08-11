@@ -79,5 +79,5 @@ int main(int argc, char *argv[]){
     free(zero_block);
     fclose(img);
 
-    printf("DFS image created successfully");
+    printf("DFS image created successfully\n");
 }
