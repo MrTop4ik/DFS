@@ -10,6 +10,10 @@ int alloc_inode(uint8_t* bitmap, uint32_t total_inodes){
     return -1;
 }
 
+void free_by_bitmap(uint8_t* bitmap, uint32_t bit){
+    bitmap[bit / 8] &= ~(1 << (bit % 8));
+}
+
 int alloc_blocks(uint8_t* bitmap, uint32_t total_blocks, uint32_t needed){
     uint32_t count = 0, start_bit = 0;
     for (uint32_t i = 0; i < total_blocks; i++){
@@ -30,7 +34,7 @@ int find_entry_in_dir(FILE *img, superblock_t *sb, inode_t *dir_inode, const cha
     uint32_t total_entries = dir_inode->size / sizeof(dir_entry_t);
     if (total_entries == 0) return 0;
 
-    uint64_t block = dir_inode->extents[0].start_block;
+    uint64_t block = dir_inode->extent.start_block;
     dir_entry_t *buf = (dir_entry_t *)malloc(DFS_BLOCKSIZE);
 
     fseek(img, block * DFS_BLOCKSIZE, SEEK_SET);
@@ -104,7 +108,7 @@ int add_dir_entry_by_idx(FILE *img, superblock_t *sb, int dir_inode_idx, uint32_
     entry.type = type;
     strncpy(entry.name, name, DFS_MAX_FILENAME - 1);
 
-    uint64_t write_offset = (dir_inode.extents[0].start_block * DFS_BLOCKSIZE) + (current_entries * sizeof(dir_entry_t));
+    uint64_t write_offset = (dir_inode.extent.start_block * DFS_BLOCKSIZE) + (current_entries * sizeof(dir_entry_t));
     fseek(img, write_offset, SEEK_SET);
     fwrite(&entry, sizeof(entry), 1, img);
 
@@ -129,6 +133,36 @@ void split_path(const char* full_path, char *out_dir, char *out_name){
         out_dir[dir_len] = '\0';
         strcpy(out_name, last_slash + 1);
     }
+}
+
+void remove_dir_entries(FILE *img, superblock_t *sb, uint8_t *inode_bitmap, uint8_t *block_bitmap, uint32_t inode_num){
+    inode_t dir_inode;
+    fseek(img, (sb->inode_table_block * DFS_BLOCKSIZE) + (sizeof(inode_t) * inode_num), SEEK_SET);
+    fread(&dir_inode, sizeof(inode_t), 1, img);
+
+    uint32_t total_entries = dir_inode.size / sizeof(dir_entry_t);
+
+    inode_t inode;
+    dir_entry_t *dir_entries = malloc(DFS_BLOCKSIZE);
+
+    fseek(img, dir_inode.extent.start_block * DFS_BLOCKSIZE, SEEK_SET);
+    fread(dir_entries, 1, DFS_BLOCKSIZE, img);
+    
+    for (int i = 0; i < total_entries; i++){
+        fseek(img, (sb->inode_table_block * DFS_BLOCKSIZE) + (dir_entries[i].inode_num * sizeof(inode_t)), SEEK_SET);
+        fread(&inode, sizeof(inode_t), 1, img);
+        
+        free_by_bitmap(inode_bitmap, dir_entries[i].inode_num);
+        for (int j = 0; j < inode.extent.length; j++) free_by_bitmap(block_bitmap, inode.extent.start_block + j - 36);
+
+        if (dir_entries[i].type == DFS_TYPE_DIR) remove_dir_entries(img, sb, inode_bitmap, block_bitmap, dir_entries[i].inode_num);
+    }
+
+    fseek(img, sb->inode_bitmap_block * DFS_BLOCKSIZE, SEEK_SET);
+    fwrite(inode_bitmap, 1, DFS_BLOCKSIZE, img);
+
+    fseek(img, sb->block_bitmap_block * DFS_BLOCKSIZE, SEEK_SET);
+    fwrite(block_bitmap, 1, DFS_BLOCKSIZE, img);
 }
 
 int main(int argc, char *argv[]){
@@ -220,9 +254,9 @@ int main(int argc, char *argv[]){
         file_inode.size = file_size;
         file_inode.type = DFS_TYPE_FILE;
         file_inode.links_count = 1;
-        file_inode.extents[0].logical_block = 0;
-        file_inode.extents[0].length = blocks_needed;
-        file_inode.extents[0].start_block = block;
+        file_inode.extent.logical_block = 0;
+        file_inode.extent.length = blocks_needed;
+        file_inode.extent.start_block = block;
 
         fseek(img, (sb.inode_table_block * DFS_BLOCKSIZE) + (new_inode_indx * sizeof(inode_t)), SEEK_SET);
         fwrite(&file_inode, sizeof(inode_t), 1, img);
@@ -264,9 +298,9 @@ int main(int argc, char *argv[]){
         dir_inode.size = 0;
         dir_inode.type = DFS_TYPE_DIR;
         dir_inode.links_count = 1;
-        dir_inode.extents[0].logical_block = 0;
-        dir_inode.extents[0].length = 1;
-        dir_inode.extents[0].start_block = block;
+        dir_inode.extent.logical_block = 0;
+        dir_inode.extent.length = 1;
+        dir_inode.extent.start_block = block;
 
         fseek(img, (sb.inode_table_block * DFS_BLOCKSIZE) + (new_inode_indx * sizeof(inode_t)), SEEK_SET);
         fwrite(&dir_inode, sizeof(inode_t), 1, img);
@@ -305,7 +339,7 @@ int main(int argc, char *argv[]){
         
         dir_entry_t *buf = malloc(DFS_BLOCKSIZE);
         
-        fseek(img, dir_inode.extents[0].start_block * DFS_BLOCKSIZE, SEEK_SET);
+        fseek(img, dir_inode.extent.start_block * DFS_BLOCKSIZE, SEEK_SET);
         fread(buf, 1, DFS_BLOCKSIZE, img);
         
         for (int i = 0; i < total_entries; i++){
@@ -314,11 +348,62 @@ int main(int argc, char *argv[]){
                 printf("%-20s %-10s %-10d\n", buf[i].name, type_str, buf[i].inode_num);
             }
         }
+    } else if (strcmp(argv[2], "rm") == 0 && argc == 4){
+        char *path = argv[3];
+
+        char target_dir[256], target_name[DFS_MAX_FILENAME];
+        split_path(path, target_dir, target_name);
+
+        uint32_t dir_inode_indx = resolve_path(img, &sb, target_dir);
+        
+        if (dir_inode_indx == -1){
+            printf("Directory '%s' not found\n", path);
+            free(inode_bitmap); free(block_bitmap); fclose(img);
+            return 1;
+        }
+
+        inode_t dir_inode;
+        fseek(img, (sb.inode_table_block * DFS_BLOCKSIZE) + (dir_inode_indx * sizeof(inode_t)), SEEK_SET);
+        fread(&dir_inode, sizeof(inode_t), 1, img);
+
+        uint32_t total_entries = dir_inode.size / sizeof(dir_entry_t);
+
+        dir_entry_t *dir_entries = malloc(DFS_BLOCKSIZE);
+        
+        fseek(img, dir_inode.extent.start_block * DFS_BLOCKSIZE, SEEK_SET);
+        fread(dir_entries, 1, DFS_BLOCKSIZE, img);
+
+        for (int i = 0; i < total_entries; i++){
+            if (strcmp(dir_entries[i].name, target_name) == 0){
+                inode_t inode;
+                fseek(img, (sb.inode_table_block * DFS_BLOCKSIZE) + (sizeof(inode_t) * dir_entries[i].inode_num), SEEK_SET);
+                fread(&inode, sizeof(inode_t), 1, img);
+
+                free_by_bitmap(inode_bitmap, dir_entries[i].inode_num);
+                for (int j = 0; j < inode.extent.length; j++) free_by_bitmap(block_bitmap, inode.extent.start_block + j - 36);
+                if (dir_entries[i].type == DFS_TYPE_DIR) remove_dir_entries(img, &sb, inode_bitmap, block_bitmap, dir_entries[i].inode_num);
+                
+                dir_inode.size -= sizeof(dir_entry_t);
+                if (i + 1 == total_entries) break;
+                memcpy(&dir_entries[i], &dir_entries[total_entries - 1], sizeof(dir_entry_t));
+                break;
+            }
+        }
+
+        fseek(img, (sb.inode_table_block * DFS_BLOCKSIZE) + (dir_inode_indx * sizeof(inode_t)), SEEK_SET);
+        fwrite(&dir_inode, sizeof(inode_t), 1, img);
+
+        fseek(img, dir_inode.extent.start_block * DFS_BLOCKSIZE, SEEK_SET);
+        fwrite(dir_entries, 1, DFS_BLOCKSIZE, img);
+
+        printf("'%s' successfully removed\n", path);
+
     } else {
         printf("Usage:\n");
-        printf("    %s    <img_path>    add     <host_path> <dfs_path>\n", argv[0]);
-        printf("    %s    <img_path>    mkdir   <dfs_path>\n", argv[0]);
-        printf("    %s    <img_path>    ls      <dir_path>\n", argv[0]);
+        printf("    %s    <img_path>    add     <host_path> <path>\n", argv[0]);
+        printf("    %s    <img_path>    mkdir   <path>\n", argv[0]);
+        printf("    %s    <img_path>    ls      <path>\n", argv[0]);
+        printf("    %s    <img_path>    rm      <path>\n", argv[0]);
         free(inode_bitmap);
         free(block_bitmap);
         fclose(img);

@@ -69,9 +69,9 @@ int main(int argc, char *argv[]){
     root_inode.type = DFS_TYPE_DIR;
     root_inode.links_count = 1;
 
-    root_inode.extents[0].logical_block = 0;
-    root_inode.extents[0].length = 1;
-    root_inode.extents[0].start_block = data_blocks_start;
+    root_inode.extent.logical_block = 0;
+    root_inode.extent.length = 1;
+    root_inode.extent.start_block = data_blocks_start;
 
     fseek(img, (inode_table_block * DFS_BLOCKSIZE) + sizeof(inode_t), SEEK_SET);
     fwrite(&root_inode, sizeof(inode_t), 1, img);

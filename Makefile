@@ -3,4 +3,4 @@ all:
 	gcc src/tools.c -o ~/.local/bin/dfs-tools
 
 img:
-	./mkfs.dfs disk.img 32
+	mkfs.dfs disk.img 32
