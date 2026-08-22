@@ -168,9 +168,11 @@ void remove_dir_entries(FILE *img, superblock_t *sb, uint8_t *inode_bitmap, uint
 int main(int argc, char *argv[]){
     if (argc < 4){
         printf("Usage:\n");
-        printf("    %s    <img_path>    add     <host_path> <dfs_path>\n", argv[0]);
-        printf("    %s    <img_path>    mkdir   <dfs_path>\n", argv[0]);
-        printf("    %s    <img_path>    ls      <dir_path>\n", argv[0]);
+        printf("    %s    <img_path>    add     <host_path> <path>\n", argv[0]);
+        printf("    %s    <img_path>    mkdir   <path>\n", argv[0]);
+        printf("    %s    <img_path>    ls      <path>\n", argv[0]);
+        printf("    %s    <img_path>    rm      <path>\n", argv[0]);
+        printf("    %s    <img_path>    mv      <path_from> <path_to>\n", argv[0]);
         return 1;
     }
 
@@ -396,7 +398,69 @@ int main(int argc, char *argv[]){
         fseek(img, dir_inode.extent.start_block * DFS_BLOCKSIZE, SEEK_SET);
         fwrite(dir_entries, 1, DFS_BLOCKSIZE, img);
 
+        free(dir_entries);
+
         printf("'%s' successfully removed\n", path);
+
+    } else if (strcmp(argv[2], "mv") == 0 && argc == 5){
+        char *path_from = argv[3];
+        char *path_to = argv[4];
+
+        if (strcmp(path_from, path_to) == 0) return 1;
+
+        char target_dir[256], target_name[DFS_MAX_FILENAME];
+        split_path(path_from, target_dir, target_name);
+
+        uint32_t dir_inode_indx = resolve_path(img, &sb, target_dir);
+        
+        if (dir_inode_indx == -1){
+            printf("Directory '%s' not found\n", path_from);
+            free(inode_bitmap); free(block_bitmap); fclose(img);
+            return 1;
+        }
+
+        inode_t dir_inode;
+        fseek(img, (sb.inode_table_block * DFS_BLOCKSIZE) + (dir_inode_indx * sizeof(inode_t)), SEEK_SET);
+        fread(&dir_inode, sizeof(inode_t), 1, img);
+
+        uint32_t total_entries = dir_inode.size / sizeof(dir_entry_t);
+
+        dir_entry_t *dir_entries = malloc(DFS_BLOCKSIZE);
+        
+        fseek(img, dir_inode.extent.start_block * DFS_BLOCKSIZE, SEEK_SET);
+        fread(dir_entries, 1, DFS_BLOCKSIZE, img);
+
+        dir_entry_t entry;
+
+        for (int i = 0; i < total_entries; i++){
+            if (strcmp(dir_entries[i].name, target_name) == 0){
+                entry = dir_entries[i];
+                dir_inode.size -= sizeof(dir_entry_t);
+                if (i + 1 == total_entries) break;
+                memcpy(&dir_entries[i], &dir_entries[total_entries - 1], sizeof(dir_entry_t));
+                break;
+            }
+        }
+
+        fseek(img, (sb.inode_table_block * DFS_BLOCKSIZE) + (dir_inode_indx * sizeof(inode_t)), SEEK_SET);
+        fwrite(&dir_inode, sizeof(inode_t), 1, img);
+
+        fseek(img, dir_inode.extent.start_block * DFS_BLOCKSIZE, SEEK_SET);
+        fwrite(dir_entries, 1, DFS_BLOCKSIZE, img);
+
+        dir_inode_indx = resolve_path(img, &sb, path_to);
+        
+        if (dir_inode_indx == -1){
+            printf("Directory '%s' not found\n", path_from);
+            free(inode_bitmap); free(block_bitmap); fclose(img);
+            return 1;
+        }
+
+        add_dir_entry_by_idx(img, &sb, dir_inode_indx, entry.inode_num, entry.type, entry.name);
+
+        free(dir_entries);
+
+        printf("Successfully moved '%s' to '%s'\n", path_from, path_to);
 
     } else {
         printf("Usage:\n");
@@ -404,6 +468,7 @@ int main(int argc, char *argv[]){
         printf("    %s    <img_path>    mkdir   <path>\n", argv[0]);
         printf("    %s    <img_path>    ls      <path>\n", argv[0]);
         printf("    %s    <img_path>    rm      <path>\n", argv[0]);
+        printf("    %s    <img_path>    mv      <path_from> <path_to>\n", argv[0]);
         free(inode_bitmap);
         free(block_bitmap);
         fclose(img);

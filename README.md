@@ -28,7 +28,7 @@ Every DFS disk image is partitioned into logical blocks of exactly **4096 bytes*
 
 ## Architectural Core Features
 
-* **Structure Alignment**: The size of `inode_t` is padded to exactly **128 bytes** (allowing exactly 32 inodes per 4KB block). The directory entry structure `dir_entry_t` occupies **64 bytes** (supporting up to 64 files/subfolders per directory data block).
+* **Structure Alignment**: The size of `inode_t` is padded to exactly **128 bytes** (allowing exactly 32 inodes per 4KB block). The directory entry structure `dir_entry_t` occupies **64 bytes** (supporting up to 64 files/subfolders per directory data block (currently limmit is 64 files/subfolders in 1 folder)).
 * **Extent-Based Addressing**: Instead of classic pointer chains or block lists, DFS relies on an array of extents `[Logical Block + Length + Physical Block]`. This approach allows large contiguous files (such as ELF binaries) to be described by a single short record, preventing fragmentation.
 * **Hard Links (links_count)**: File metadata is decoupled from file names. Names are stored as strings inside directory blocks, pointing to an inode index. A file is physically deleted from the disk only when the reference counter on its inode drops to zero.
 
@@ -40,21 +40,12 @@ Every DFS disk image is partitioned into logical blocks of exactly **4096 bytes*
 git clone https://github.com/MrTop4ik/DFS
 cd DFS
 
-
 # Making PATH Dir
 mkdir -p ~/.local/bin
 
-
-# Adding Dir to PATH
-
-# Bash
+# Adding Dir to PATH (if ur using zshrc just raplace .bashrc with .zshrc)
 echo 'export PATH="$HOME/.local/bin:$PARH"' >> ~/.bashrc
 source ~/.bashrc
-
-# Zsh
-echo 'export PATH="$HOME/.local/bin:$PARH"' >> ~/.zshrc
-source ~/.zshrc
-
 
 # Compiling Tools
 make all
