@@ -1,4 +1,4 @@
-# DFS
+# DFS: A Custom File System
 
 **DFS** is a file system custom-designed for the **DestinX** operating system. Built around index nodes (`inodes`), directory trees, and `extents`.
 
@@ -30,7 +30,6 @@ Every DFS disk image is partitioned into logical blocks of exactly **4096 bytes*
 
 * **Structure Alignment**: The size of `inode_t` is padded to exactly **128 bytes** (allowing exactly 32 inodes per 4KB block). The directory entry structure `dir_entry_t` occupies **64 bytes** (supporting up to 64 files/subfolders per directory data block (currently limmit is 64 files/subfolders in 1 folder)).
 * **Extent-Based Addressing**: Instead of classic pointer chains or block lists, DFS relies on an array of extents `[Logical Block + Length + Physical Block]`. This approach allows large contiguous files (such as ELF binaries) to be described by a single short record, preventing fragmentation.
-* **Hard Links (links_count)**: File metadata is decoupled from file names. Names are stored as strings inside directory blocks, pointing to an inode index. A file is physically deleted from the disk only when the reference counter on its inode drops to zero.
 
 ---
 
@@ -50,3 +49,22 @@ source ~/.bashrc
 # Compiling Tools
 make all
 ```
+
+## Usage
+
+### mkfs.dfs
+```bash
+mkfs.dfs <path_for_img> <size_in_mb>
+```
+
+### dfs-tools
+```bash
+dfs-tools <path_to_img> <command> <params>
+```
+| **Command** | **Params** | **Description** |
+| :--- | :--- | :--- |
+| `add` | **host_path** and **path** | Adding file by **host_path** to **path** in img |
+| `mkdir` | **path** | Making dir by **path** |
+| `ls` | **path**| Listing all dir entries by **path** |
+| `rm` | **path** | Removing file or dir by **path** |
+| `mv` | **path_from** and **path_to** | Moving file or dir by **path_from** to dir by **path** |
