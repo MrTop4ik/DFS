@@ -1,4 +1,4 @@
-# DFS: A Custom File System
+# DFS: A Custom File System for DestinX OS
 
 **DFS** is a file system custom-designed for the **DestinX** operating system. Built around index nodes (`inodes`), directory trees, and `extents`.
 
