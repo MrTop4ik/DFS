@@ -253,6 +253,7 @@ int main(int argc, char *argv[]){
         inode_t file_inode;
         memset(&file_inode, 0, sizeof(inode_t));
 
+        file_inode.inode_num = new_inode_indx;
         file_inode.size = file_size;
         file_inode.type = DFS_TYPE_FILE;
         file_inode.links_count = 1;
@@ -297,6 +298,7 @@ int main(int argc, char *argv[]){
         inode_t dir_inode;
         memset(&dir_inode, 0, sizeof(inode_t));
 
+        dir_inode.inode_num = new_inode_indx;
         dir_inode.size = 0;
         dir_inode.type = DFS_TYPE_DIR;
         dir_inode.links_count = 1;

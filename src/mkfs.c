@@ -66,6 +66,8 @@ int main(int argc, char *argv[]){
     inode_t root_inode;
     memset(&root_inode, 0, sizeof(inode_t));
 
+    root_inode.inode_num = 1;
+
     root_inode.type = DFS_TYPE_DIR;
     root_inode.links_count = 1;
 

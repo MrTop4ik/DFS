@@ -18,6 +18,7 @@ typedef struct {
 }__attribute__((packed)) extent_t;
 
 typedef struct {
+    uint32_t inode_num;
     uint64_t size;
     uint16_t type;
     uint16_t links_count;
