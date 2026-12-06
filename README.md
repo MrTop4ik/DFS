@@ -43,7 +43,7 @@ cd DFS
 mkdir -p ~/.local/bin
 
 # Adding Dir to PATH (if ur using zshrc just raplace .bashrc with .zshrc)
-echo 'export PATH="$HOME/.local/bin:$PARH"' >> ~/.bashrc
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
 source ~/.bashrc
 
 # Compiling Tools
